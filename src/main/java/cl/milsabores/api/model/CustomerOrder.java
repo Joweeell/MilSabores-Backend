@@ -31,7 +31,7 @@ public class CustomerOrder {
     @JoinColumn(name = "user_id", nullable = false)
     private AppUser customer;
 
-    @Column(nullable = false, length = 250)
+    @Column(nullable = false, length = 510)
     private String shippingAddress;
 
     @Column(nullable = false, length = 30)

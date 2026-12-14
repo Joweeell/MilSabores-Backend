@@ -20,6 +20,13 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true, length = 50)
+    private String code;
+
+    @Column
+    private Integer criticalStock;
+
+
     @Column(nullable = false, length = 100)
     private String name;
 
@@ -45,11 +52,49 @@ public class Product {
     @Version
     private long version;
 
+    @Column
+    private Integer discountPercent = 0;
+
+    public int getDiscountPercent() {
+        return discountPercent == null ? 0 : discountPercent;
+    }
+
+    public void setDiscountPercent(Integer discountPercent) {
+        this.discountPercent = discountPercent == null ? 0 : discountPercent;
+    }
+
+    public BigDecimal getFinalPrice() {
+        return price.multiply(
+            BigDecimal.valueOf(100 - getDiscountPercent())
+        ).divide(
+            BigDecimal.valueOf(100),
+            2,
+            java.math.RoundingMode.HALF_UP
+        );
+    }
+
     protected Product() {
     }
 
     public Product(String name, String description, BigDecimal price, String image, Category category, int stock, boolean active) {
         update(name, description, price, image, category, stock, active);
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public Integer getCriticalStock() {
+        return criticalStock;
+    }
+
+    public boolean isLowStock() {
+        return active && criticalStock != null && stock <= criticalStock;
+    }
+
+    public void updateInventory(String code, Integer criticalStock) {
+        this.code = code;
+        this.criticalStock = criticalStock;
     }
 
     public Long getId() {

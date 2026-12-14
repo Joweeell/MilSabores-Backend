@@ -47,10 +47,30 @@ public class DataInitializer {
                 products.save(new Product("Pastel Chocolate", "Chocolate intenso con relleno suave.", new BigDecimal("16990"), "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=700&q=85", tortas, 20, true));
                 products.save(new Product("Cheesecake Frutos Rojos", "Queso crema y salsa artesanal de berries.", new BigDecimal("14590"), "https://images.unsplash.com/photo-1567171466295-4afa63d45416?auto=format&fit=crop&w=700&q=85", cheesecake, 20, true));
                 products.save(new Product("Cupcakes Variados", "Caja de 4 cupcakes decorados.", new BigDecimal("3490"), "https://images.unsplash.com/photo-1587668178277-295251f900ce?auto=format&fit=crop&w=700&q=85", individual, 20, true));
-                products.save(new Product("Kuchen de Manzana", "Receta familiar con manzana fresca.", new BigDecimal("9990"), "https://images.unsplash.com/photo-1568571780765-9276ac8b75a7?auto=format&fit=crop&w=700&q=85", tradicional, 20, true));
+                products.save(new Product("Kuchen de Manzana", "Receta familiar con manzana fresca.", new BigDecimal("9990"), "/images/productos/kuchen-manzana.jpg", tradicional, 20, true));
                 products.save(new Product("Brownie con Nueces", "Brownie húmedo, chocolate y nueces.", new BigDecimal("3200"), "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=700&q=85", individual, 20, true));
                 products.save(new Product("Pie de Limón", "Merengue suave y relleno de limón.", new BigDecimal("11990"), "https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=700&q=85", tradicional, 20, true));
                 products.save(new Product("Macarons Caja 6", "Selección de sabores surtidos.", new BigDecimal("6500"), "https://images.unsplash.com/photo-1569864358642-9d1684040f43?auto=format&fit=crop&w=700&q=85", individual, 20, true));
+            }
+
+            // Completar codigos de productos existentes.
+            for (Product product : products.findAll()) {
+                if (product.getCode() == null || product.getCode().isBlank()) {
+
+                    String code = String.format("MS-%04d", product.getId());
+
+                    while (products.findByCodeIgnoreCase(code).isPresent()) {
+                        code = "MS-" + java.util.UUID.randomUUID()
+                                .toString().substring(0, 12)
+                                .toUpperCase(java.util.Locale.ROOT);
+                    }
+
+                    product.updateInventory(code, product.getCriticalStock());
+                    products.save(product);
+
+                    logger.info("Codigo asignado al producto {}: {}",
+                            product.getId(), code);
+                }
             }
 
             if (adminEmail.isBlank() || adminPassword.isBlank()) {

@@ -23,13 +23,27 @@ public final class ApiDtos {
     }
 
     public record RegisterRequest(
-            @NotBlank @Size(max = 80) String name,
-            @NotBlank @Size(max = 80) String lastname,
-            @NotBlank @Email @Size(max = 160) String email,
-            @NotBlank @Pattern(regexp = "^(\\+?56)?\\s?9\\d{8}$", message = "Ingresa un teléfono chileno válido.") @Size(max = 30) String phone,
-            @NotNull @Past LocalDate birthdate,
-            @NotBlank @Size(min = 8, max = 72) String password) {
-    }
+        @NotBlank @Size(min = 7, max = 9) String run,
+        @NotBlank @Size(max = 50) String name,
+        @NotBlank @Size(max = 100) String lastname,
+
+        @NotBlank @Email @Size(max = 100)
+        @Pattern(
+            regexp = "(?i)^[^@\\s]+@(duoc\\.cl|profesor\\.duoc\\.cl|gmail\\.com)$",
+            message = "Dominio de correo no permitido."
+        )
+        String email,
+
+        @NotBlank @Size(max = 30)
+        @Pattern(regexp = "^(\\+?56)?\\s?9\\d{8}$")
+        String phone,
+
+        @Past LocalDate birthdate,
+        @NotBlank @Size(max = 100) String region,
+        @NotBlank @Size(max = 100) String comuna,
+        @NotBlank @Size(max = 300) String address,
+        @NotBlank @Size(min = 4, max = 10) String password
+    ) {}
 
     public record UserResponse(Long id, String name, String lastname, String email, String phone, Role role, boolean enabled) {
     }
@@ -41,25 +55,42 @@ public final class ApiDtos {
     }
 
     public record ProductRequest(
+            @NotBlank @Size(min = 3, max = 50) String code,
             @NotBlank @Size(max = 100) String name,
-            @NotBlank @Size(max = 500) String description,
-            @NotNull @DecimalMin("1") BigDecimal price,
-            @NotBlank @Size(max = 500) String image,
+            @Size(max = 500) String description,
+            @NotNull @DecimalMin("0.00")
+            @jakarta.validation.constraints.Digits(integer = 8, fraction = 2)
+            BigDecimal price,
+            @Size(max = 500) String image,
             @NotNull Long categoryId,
-            @Min(0) int stock,
-            boolean active) {
+            @NotNull @Min(0) Integer stock,
+            @Min(0) Integer criticalStock,
+            @NotNull Boolean active,
+            @Min(0) @jakarta.validation.constraints.Max(90) Integer discountPercent) {
     }
 
     public record ProductResponse(
-            Long id, String name, String description, BigDecimal price, String image,
-            Long categoryId, String category, int stock, boolean active) {
+            Long id,
+            String code,
+            String name,
+            String description,
+            BigDecimal price,
+            String image,
+            Long categoryId,
+            String category,
+            int stock,
+            Integer criticalStock,
+            boolean lowStock,
+            BigDecimal originalPrice,
+            int discountPercent,
+            boolean active) {
     }
 
     public record OrderLineRequest(@NotNull Long productId, @Min(1) int quantity) {
     }
 
     public record CreateOrderRequest(
-            @NotBlank @Size(max = 250) String shippingAddress,
+            @NotBlank @Size(max = 510) String shippingAddress,
             @NotBlank @Size(max = 30) String contactPhone,
             @NotEmpty List<@Valid OrderLineRequest> items) {
     }

@@ -39,6 +39,13 @@ public class StoreController {
         return store.listProducts(false);
     }
 
+    @GetMapping("/api/products/offers")
+    public List<ProductResponse> offers() {
+        return store.listProducts(false).stream()
+                .filter(product -> product.discountPercent() > 0)
+                .toList();
+    }
+
     @GetMapping("/api/products/{id}")
     public ProductResponse product(@PathVariable Long id) {
         return store.getProduct(id);
@@ -47,6 +54,11 @@ public class StoreController {
     @GetMapping("/api/admin/products")
     public List<ProductResponse> allProducts() {
         return store.listProducts(true);
+    }
+
+    @GetMapping("/api/admin/products/{id}")
+    public ProductResponse adminProduct(@PathVariable Long id) {
+        return store.getAdminProduct(id);
     }
 
     @PostMapping("/api/admin/products")

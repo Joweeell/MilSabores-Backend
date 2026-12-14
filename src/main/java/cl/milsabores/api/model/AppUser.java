@@ -26,7 +26,7 @@ public class AppUser implements UserDetails {
     @Column(nullable = false, length = 80)
     private String name;
 
-    @Column(nullable = false, length = 80)
+    @Column(nullable = false, length = 100)
     private String lastname;
 
     @Column(nullable = false, unique = true, length = 160)
@@ -46,6 +46,42 @@ public class AppUser implements UserDetails {
 
     @Column(nullable = false)
     private boolean enabled = true;
+
+
+    @Column(unique = true, length = 9)
+    private String run;
+
+    @Column(length = 100)
+    private String region;
+
+    @Column(length = 100)
+    private String comuna;
+
+    @Column(length = 300)
+    private String address;
+
+    public String getRun() { return run; }
+    public String getRegion() { return region; }
+    public String getComuna() { return comuna; }
+    public String getAddress() { return address; }
+
+    public void updateProfile(String run, String name, String lastname,
+            String email, String phone, LocalDate birthdate,
+            String region, String comuna, String address) {
+        this.run = run;
+        this.name = name;
+        this.lastname = lastname;
+        this.email = email.toLowerCase(java.util.Locale.ROOT);
+        this.phone = phone;
+        this.birthdate = birthdate;
+        this.region = region;
+        this.comuna = comuna;
+        this.address = address;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
 
     protected AppUser() {
     }

@@ -94,27 +94,98 @@ public class StoreService {
         return toResponse(product);
     }
 
+    @Transactional(readOnly = true)
+    public ProductResponse getAdminProduct(Long id) {
+        return toResponse(findProduct(id));
+    }
+
     @Transactional
     public ProductResponse createProduct(ProductRequest request) {
+        String code = validateProductCode(request.code(), null);
+
         Product product = new Product(
-                request.name().trim(), request.description().trim(), request.price(),
-                request.image().trim(), findCategory(request.categoryId()), request.stock(), request.active());
+                request.name().trim(),
+                optionalText(request.description()),
+                request.price(),
+                optionalText(request.image()),
+                findCategory(request.categoryId()),
+                request.stock(),
+                request.active()
+        );
+
+        product.updateInventory(code, request.criticalStock());
+        product.setDiscountPercent(request.discountPercent());
+
         return toResponse(products.save(product));
     }
 
     @Transactional
     public ProductResponse updateProduct(Long id, ProductRequest request) {
         Product product = findProduct(id);
+        String code = validateProductCode(request.code(), id);
+
         product.update(
-                request.name().trim(), request.description().trim(), request.price(),
-                request.image().trim(), findCategory(request.categoryId()), request.stock(), request.active());
+                request.name().trim(),
+                optionalText(request.description()),
+                request.price(),
+                optionalText(request.image()),
+                findCategory(request.categoryId()),
+                request.stock(),
+                request.active()
+        );
+
+        product.updateInventory(code, request.criticalStock());
+        product.setDiscountPercent(request.discountPercent());
+
         return toResponse(product);
     }
 
     @Transactional
     public void archiveProduct(Long id) {
         Product product = findProduct(id);
-        product.update(product.getName(), product.getDescription(), product.getPrice(), product.getImage(), product.getCategory(), 0, false);
+
+        product.update(
+                product.getName(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getImage(),
+                product.getCategory(),
+                product.getStock(),
+                false
+        );
+    }
+
+    private String optionalText(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private String validateProductCode(String value, Long id) {
+        String code = value.trim().toUpperCase(java.util.Locale.ROOT);
+
+        if (code.length() < 3 || code.length() > 50) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El codigo debe tener entre 3 y 50 caracteres."
+            );
+        }
+
+        if (!code.matches("[A-Z0-9_-]+")) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El codigo solo admite letras, numeros, guiones y guion bajo."
+            );
+        }
+
+        products.findByCodeIgnoreCase(code).ifPresent(existing -> {
+            if (!existing.getId().equals(id)) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "Ya existe un producto con ese codigo."
+                );
+            }
+        });
+
+        return code;
     }
 
     @Transactional(readOnly = true)
@@ -164,8 +235,8 @@ public class StoreService {
                 throw new ApiException(HttpStatus.CONFLICT, "Stock insuficiente para " + product.getName() + ".");
             }
             product.setStock(product.getStock() - line.quantity());
-            total = total.add(product.getPrice().multiply(BigDecimal.valueOf(line.quantity())));
-            orderItems.add(new OrderItem(product, line.quantity(), product.getPrice()));
+            total = total.add(product.getFinalPrice().multiply(BigDecimal.valueOf(line.quantity())));
+            orderItems.add(new OrderItem(product, line.quantity(), product.getFinalPrice()));
         }
         CustomerOrder order = new CustomerOrder(customer, request.shippingAddress().trim(), request.contactPhone().trim(), total);
         for (OrderItem item : orderItems) {
@@ -249,9 +320,21 @@ public class StoreService {
 
     private ProductResponse toResponse(Product product) {
         return new ProductResponse(
-                product.getId(), product.getName(), product.getDescription(), product.getPrice(),
-                product.getImage(), product.getCategory().getId(), product.getCategory().getName(),
-                product.getStock(), product.isActive());
+                product.getId(),
+                product.getCode(),
+                product.getName(),
+                product.getDescription(),
+                product.getFinalPrice(),
+                product.getImage(),
+                product.getCategory().getId(),
+                product.getCategory().getName(),
+                product.getStock(),
+                product.getCriticalStock(),
+                product.isLowStock(),
+                product.getPrice(),
+                product.getDiscountPercent(),
+                product.isActive()
+        );
     }
 
     private UserResponse toResponse(AppUser user) {

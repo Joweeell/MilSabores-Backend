@@ -10,6 +10,7 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+    Optional<AppUser> findByRunIgnoreCase(String run);
 
     long countByRoleAndEnabledTrue(Role role);
 }
