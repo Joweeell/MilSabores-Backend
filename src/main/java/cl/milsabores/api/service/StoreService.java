@@ -267,6 +267,22 @@ public class StoreService {
     public OrderResponse updateOrderStatus(Long id, OrderStatus status) {
         CustomerOrder order = orders.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No se encontró el pedido."));
+        if (order.getStatus() == OrderStatus.AWAITING_PAYMENT ||
+            status == OrderStatus.AWAITING_PAYMENT) {
+            throw new ApiException(
+                HttpStatus.CONFLICT,
+                "El estado del pago debe gestionarse mediante Webpay."
+            );
+        }
+
+        if (order.getStatus() == OrderStatus.CANCELLED &&
+            status != OrderStatus.CANCELLED) {
+            throw new ApiException(
+                HttpStatus.CONFLICT,
+                "No se puede reactivar un pedido cancelado."
+            );
+        }
+
         if (order.getStatus() == status) {
             return toResponse(order);
         }
@@ -294,6 +310,7 @@ public class StoreService {
         BigDecimal sales = orders.findAllByOrderByCreatedAtDesc().stream()
                 .filter(order -> !order.getCreatedAt().isBefore(monthStart))
                 .filter(order -> order.getStatus() != OrderStatus.CANCELLED)
+                .filter(order -> order.getStatus() != OrderStatus.AWAITING_PAYMENT)
                 .map(CustomerOrder::getTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new DashboardResponse(products.countByActiveTrue(), users.count(), orders.count(), sales);

@@ -1,7 +1,7 @@
 package cl.milsabores.api.model;
 
 public enum OrderStatus {
-    PENDING,
+    AWAITING_PAYMENT, PENDING,
     CONFIRMED,
     PREPARING,
     DELIVERED,

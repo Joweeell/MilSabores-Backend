@@ -81,6 +81,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
 
                 .csrf(csrf -> csrf
+                        .ignoringRequestMatchers("/api/payments/return")
                         .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
 
@@ -122,7 +123,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/seller/**").hasAnyRole("ADMIN", "SELLER")
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/orders/**").hasRole("CUSTOMER")
-                        .requestMatchers(HttpMethod.POST, "/api/orders").hasRole("CUSTOMER")
+                        .requestMatchers("/api/payments/return").permitAll()
+                        .requestMatchers("/api/payments/**").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/orders").denyAll()
                         .anyRequest().denyAll()
                 )
 
